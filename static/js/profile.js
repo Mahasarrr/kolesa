@@ -1,61 +1,66 @@
-// Переключение вкладок на странице профиля
-document.addEventListener("DOMContentLoaded", () => {
-    // Функция переключения вкладок
-    const navBtns = document.querySelectorAll(".nav-btn");
-    const tabPanes = document.querySelectorAll(".tab-pane");
+// Загрузка информации профиля
+async function loadProfileInfo() {
+  try {
+    const res = await fetch('/api/me', { credentials: 'include' });
+    if (!res.ok) {
+      if (res.status === 401) {
+        window.location.href = '/login';
+      }
+      return;
+    }
 
-    navBtns.forEach(btn => {
-        btn.addEventListener("click", (e) => {
-            // Если это ссылка выхода, не переключаем вкладку
-            if (btn.classList.contains("logout-btn")) {
-                return;
-            }
+    const user = await res.json();
+    
+    // Заполнение полей формы
+    document.getElementById('edit-name').value = user.name || '';
+    document.getElementById('edit-email').value = user.email || '';
+    document.getElementById('edit-phone').value = user.phone || '';
+  } catch (err) {
+    console.error('Ошибка загрузки профиля:', err);
+    alert('Ошибка загрузки профиля');
+  }
+}
 
-            e.preventDefault();
+// Смена пароля
+document.querySelector('#password-tab .form-submit')?.addEventListener('click', async (e) => {
+  e.preventDefault();
+  const currentPassword = document.getElementById('current-password').value;
+  const newPassword = document.getElementById('new-password').value;
+  const confirmPassword = document.getElementById('confirm-password').value;
 
-            // Получаем ID целевой вкладки из data-target
-            const targetId = btn.getAttribute("data-target");
-            
-            // Если это кнопка без data-target, пропускаем
-            if (!targetId) return;
+  if (newPassword !== confirmPassword) {
+    alert('Новые пароли не совпадают');
+    return;
+  }
 
-            // Убираем класс active у всех кнопок и вкладок
-            navBtns.forEach(b => b.classList.remove("active"));
-            tabPanes.forEach(pane => pane.classList.remove("active"));
-
-            // Добавляем класс active к нажатой кнопке
-            btn.classList.add("active");
-
-            // Показываем целевую вкладку
-            const targetPane = document.getElementById(targetId);
-            if (targetPane) {
-                targetPane.classList.add("active");
-            }
-        });
+  try {
+    const res = await fetch('/api/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        currentPassword,
+        newPassword
+      }),
+      credentials: 'include'
     });
 
-    // Обработчик выхода из аккаунта
-    const logoutBtn = document.querySelector(".logout-btn");
-    if (logoutBtn) {
-        logoutBtn.addEventListener("click", (e) => {
-            e.preventDefault();
-            alert("Вы вышли из аккаунта!");
-            localStorage.removeItem("userData");
-            window.location.href = "{{ url_for('login') }}";
-        });
+    const data = await res.json();
+    alert(data.message);
+    if (res.ok) {
+      document.querySelector('#password-tab form').reset();
     }
-
-    // Обработчик удаления аккаунта
-    const deleteBtn = document.querySelector(".delete-btn");
-    if (deleteBtn) {
-        deleteBtn.addEventListener("click", (e) => {
-            e.preventDefault();
-            const confirmDelete = confirm("Вы уверены, что хотите удалить аккаунт?");
-            if (confirmDelete) {
-                alert("Аккаунт удалён.");
-                localStorage.removeItem("userData");
-                window.location.href = "{{ url_for('index') }}";
-            }
-        });
-    }
+  } catch (err) {
+    console.error('Ошибка смены пароля:', err);
+    alert('Ошибка при смене пароля');
+  }
 });
+
+// Выход
+document.querySelector('.logout-btn')?.addEventListener('click', async (e) => {
+  e.preventDefault();
+  await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+  window.location.href = '/login';
+});
+
+// Загрузить информацию профиля при загрузке страницы
+document.addEventListener('DOMContentLoaded', loadProfileInfo);

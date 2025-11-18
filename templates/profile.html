@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>Личный кабинет | Колеса Свободы</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/styleprofile.css') }}">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/styleprofile.css">
 
 </head>
 <body>
@@ -75,8 +75,10 @@
                 </div> </div> </section>
     </main>
 
-<script defer src="{{ url_for('static', filename='js/login.js') }}"></script>
-<script defer src="{{ url_for('static', filename='js/profile.js') }}"></script>
+<script defer src="/static/js/auth-check.js"></script>
+<script defer src="/static/js/login.js"></script>
+<script defer src="/static/js/profile.js"></script>
+<script defer src="/static/js/main.js"></script>
  
 <footer class="footer">
     <div class="footer-content">

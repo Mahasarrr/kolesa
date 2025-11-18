@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>Главная | Колеса Свободы</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
     <header class="navbar">
@@ -63,7 +63,7 @@
     <!-- Директора -->
     <div class="directors">
         <div class="person-card">
-            <img class="photo-placeholder" src="{{ url_for('static', filename='photos/maria.jpg') }}" alt="Мария Александровна Мочалова">
+            <img class="photo-placeholder" src="/static/photos/maria.jpg" alt="Мария Александровна Мочалова">
             <h3>Мария Александровна Мочалова</h3>
             <p class="role">Директор</p>
             <p class="bio">
@@ -72,7 +72,7 @@
         </div>
 
         <div class="person-card">
-            <img class="photo-placeholder" src="{{ url_for('static', filename='photos/mari.jpg') }}" alt="Мария Александровна Саруханова">
+            <img class="photo-placeholder" src="/static/photos/mari.jpg" alt="Мария Александровна Саруханова">
             <h3>Мария Александровна Саруханова</h3>
             <p class="role">Директор</p>
             <p class="bio">
@@ -84,19 +84,19 @@
     <h3 class="team-subtitle">Наши сотрудники</h3>
     <div class="employees">
         <div class="person-card small">
-            <img class="photo-placeholder" src="{{ url_for('static', filename='photos/buda.jpg') }}" alt="Григорий Ляхов">
+            <img class="photo-placeholder" src="/static/photos/buda.jpg" alt="Григорий Ляхов">
             <h4>Григорий Ляхов</h4>
             <p class="role">Оператор</p>
         </div>
 
         <div class="person-card small">
-           <img class="photo-placeholder" src="{{ url_for('static', filename='photos/kate.jpg') }}" alt="Екатерина Мизулина">
+           <img class="photo-placeholder" src="/static/photos/kate.jpg" alt="Екатерина Мизулина">
             <h4>Екатерина Мизулина</h4>
             <p class="role">Администратор</p>
         </div>
 
         <div class="person-card small">
-            <img class="photo-placeholder" src="{{ url_for('static', filename='photos/macan.jpg') }}" alt="Андрей Косолапов">
+            <img class="photo-placeholder" src="/static/photos/macan.jpg" alt="Андрей Косолапов">
             <h4>Андрей Косолапов</h4>
             <p class="role">Механик</p>
         </div>
@@ -110,7 +110,8 @@
 
    
 
-<script defer src="{{ url_for('static', filename='js/login.js') }}"></script>
+<script defer src="/static/js/auth-check.js"></script>
+<script defer src="/static/js/login.js"></script>
 
 <script>
 // Пользовательская функция для очень плавной прокрутки

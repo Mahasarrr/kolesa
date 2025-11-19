@@ -148,6 +148,17 @@ app.post('/api/logout', (req, res) => {
   });
 });
 
+// Получить все машины (до 50)
+app.get('/api/cars', async (req, res) => {
+  try {
+    const [cars] = await pool.query('SELECT car_id as id, model as name, description, category, price as price_per_day, image FROM cars LIMIT 50');
+    res.json(cars);
+  } catch (err) {
+    console.error('Error fetching cars:', err);
+    res.status(500).json({ message: 'Ошибка при загрузке машин' });
+  }
+});
+
 // Отдача статических файлов
 app.use('/static', express.static(path.join(__dirname, '..', 'static')));
 
@@ -183,4 +194,14 @@ app.use((err, req, res, next) => {
 
 // Запуск сервера
 const PORT = 4000;
-app.listen(PORT, () => console.log(`Server started on http://localhost:${PORT}`));
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server started on http://localhost:${PORT}`);
+  console.log('Trying to connect to database...');
+  // Проверяем подключение к БД
+  pool.getConnection().then(conn => {
+    console.log('✅ Database connection successful');
+    conn.release();
+  }).catch(err => {
+    console.error('❌ Database connection failed:', err.message);
+  });
+});

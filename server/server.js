@@ -159,6 +159,163 @@ app.get('/api/cars', async (req, res) => {
   }
 });
 
+// Получить список машин только с именами (для dropdown в бронировании)
+app.get('/api/cars-list', async (req, res) => {
+  try {
+    const [cars] = await pool.query('SELECT car_id as id, model as name FROM cars ORDER BY model');
+    res.json(cars);
+  } catch (err) {
+    console.error('Error fetching cars list:', err);
+    res.status(500).json({ message: 'Ошибка при загрузке списка машин' });
+  }
+});
+
+// Создать новую бронь
+app.post('/api/bookings', async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: 'Не авторизован' });
+    }
+
+    const { car_id, start_date, end_date } = req.body;
+    if (!car_id || !start_date || !end_date) {
+      return res.status(400).json({ message: 'Заполните все поля' });
+    }
+
+    // Проверяем, существует ли машина
+    const [carCheck] = await pool.query('SELECT car_id FROM cars WHERE car_id = ?', [car_id]);
+    if (!carCheck.length) {
+      return res.status(404).json({ message: 'Машина не найдена' });
+    }
+
+    // Сохраняем бронь с начальным статусом "pending"
+    const [result] = await pool.query(
+      'INSERT INTO bookings (client_id, car_id, date_start, date_end, status) VALUES (?, ?, ?, ?, ?)',
+      [req.session.userId, car_id, start_date, end_date, 'pending']
+    );
+
+    const bookingId = result.insertId;
+    console.log('Booking created:', bookingId);
+
+    // Создаём запись в таблице trips с начальным статусом "ожидает подтверждения"
+    try {
+      await pool.query(
+        "INSERT INTO trips (booking_id, status) VALUES (?, ?)",
+        [bookingId, 'ожидает подтверждения']
+      );
+      console.log('Trip record created for booking:', bookingId);
+    } catch (tripErr) {
+      console.error('Error creating trip record:', tripErr.message);
+      // Не критично, продолжаем
+    }
+
+    res.json({ 
+      message: 'Бронь успешно создана',
+      booking_id: bookingId,
+      status: 'pending'
+    });
+  } catch (err) {
+    console.error('Error creating booking:', err);
+    res.status(500).json({ message: 'Ошибка при создании брони: ' + err.message });
+  }
+});
+
+// Получить все брони текущего пользователя
+app.get('/api/trips', async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: 'Не авторизован' });
+    }
+
+    const [trips] = await pool.query(
+      `SELECT b.booking_id, b.client_id, b.car_id, c.model as car_name, 
+              b.date_start, b.date_end, b.status, b.created_at
+       FROM bookings b
+       JOIN cars c ON b.car_id = c.car_id
+       WHERE b.client_id = ?
+       ORDER BY b.created_at DESC`,
+      [req.session.userId]
+    );
+
+    res.json(trips);
+  } catch (err) {
+    console.error('Error fetching trips:', err);
+    res.status(500).json({ message: 'Ошибка при загрузке поездок' });
+  }
+});
+
+// Получить все брони для администратора (со статусом pending)
+app.get('/api/admin/bookings', async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: 'Не авторизован' });
+    }
+
+    // Проверяем что это админ
+    const [adminCheck] = await pool.query('SELECT status FROM clients WHERE client_id = ?', [req.session.userId]);
+    if (!adminCheck.length || adminCheck[0].status !== 1) {
+      return res.status(403).json({ message: 'Доступ запрещён - требуются права администратора' });
+    }
+
+    // Получаем все брони со статусом pending
+    const [bookings] = await pool.query(
+      `SELECT b.booking_id, b.client_id, b.car_id, c.model as car_name, 
+              cl.name as client_name, cl.email, cl.phone,
+              b.date_start, b.date_end, b.status, b.created_at
+       FROM bookings b
+       JOIN cars c ON b.car_id = c.car_id
+       JOIN clients cl ON b.client_id = cl.client_id
+       WHERE b.status = 'pending'
+       ORDER BY b.created_at ASC`
+    );
+
+    res.json(bookings);
+  } catch (err) {
+    console.error('Error fetching admin bookings:', err);
+    res.status(500).json({ message: 'Ошибка при загрузке заявок' });
+  }
+});
+
+// Изменить статус брони (только для администратора)
+app.post('/api/bookings/:id/status', async (req, res) => {
+  try {
+    if (!req.session.userId) {
+      return res.status(401).json({ message: 'Не авторизован' });
+    }
+
+    // Проверяем что это админ
+    const [adminCheck] = await pool.query('SELECT status FROM clients WHERE client_id = ?', [req.session.userId]);
+    if (!adminCheck.length || adminCheck[0].status !== 1) {
+      return res.status(403).json({ message: 'Доступ запрещён' });
+    }
+
+    const { id } = req.params;
+    const { status } = req.body;
+
+    if (!status || !['pending', 'confirmed', 'active', 'completed', 'cancelled'].includes(status)) {
+      return res.status(400).json({ message: 'Некорректный статус' });
+    }
+
+    // Преобразуем статус для таблицы trips
+    let tripStatus = 'ожидает подтверждения';
+    if (status === 'confirmed') tripStatus = 'активная';
+    if (status === 'completed' || status === 'active') tripStatus = 'активная';
+
+    // Обновляем статус в bookings
+    await pool.query('UPDATE bookings SET status = ? WHERE booking_id = ?', [status, id]);
+
+    // Обновляем статус в trips
+    await pool.query('UPDATE trips SET status = ? WHERE booking_id = ?', [tripStatus, id]);
+
+    console.log(`Booking ${id} status updated to ${status}`);
+
+    res.json({ message: 'Статус обновлён', status });
+  } catch (err) {
+    console.error('Error updating booking status:', err);
+    res.status(500).json({ message: 'Ошибка при обновлении статуса' });
+  }
+});
+
 // Отдача статических файлов
 app.use('/static', express.static(path.join(__dirname, '..', 'static')));
 

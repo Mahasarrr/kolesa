@@ -20,12 +20,6 @@
     </header>
 
     <div class="admin-content">
-        <div id="bookings-section" style="display: none;">
-            <h3>Заявки на обслуживание</h3>
-            <div id="bookings-list"></div>
-        </div>
-    </div>  
-    <div class="admin-content">
             <h2 class="admin-header-title">Панель администратора</h2>
             <span id="adminName" class="admin-name">Администратор: Мария</span>    
 
@@ -47,22 +41,9 @@
                     </div>
 
                     <h3 class="subsection-header">Последние заявки</h3>
-               <!-- <div id="bookings-list" class="data-list">
-                        <div class="booking-card data-card">
-                            <h4>Заявка #845 | Седан Toyota</h4>
-                            <p>Клиент: **Иванов И.** | Телефон: +7 (911) 789-00-11</p>
-                            <p>Период: 12.11.2025 - 15.11.2025</p>
-                            <span class="status-tag status-new">Новая</span>
-                            <button class="action-btn">Обработать</button>
-                        </div>
-                        <div class="booking-card data-card">
-                            <h4>Заявка #844 | Внедорожник Nissan</h4>
-                            <p>Клиент: **Смирнова А.** | Телефон: +7 (921) 123-45-67</p>
-                            <p>Период: 05.11.2025 - 08.11.2025</p>
-                            <span class="status-tag status-approved">Подтверждена</span>
-                            <button class="action-btn">Просмотр</button>
-                        </div>
-                    </div> -->
+                    <div id="bookings-list" class="data-list">
+                        <!-- Заявки загружаются динамически из admin.js -->
+                    </div>
                 </section>
 
 
@@ -147,6 +128,7 @@
 
 <script defer src="/static/js/auth-check.js"></script>
 <script defer src="/static/js/admin-check.js"></script>
+<script defer src="/static/js/admin.js"></script>
  
 <footer class="footer">
     <div class="footer-content">

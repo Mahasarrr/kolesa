@@ -10,21 +10,32 @@ async function loadCars() {
       loadingIndicator.style.display = 'block';
     }
 
-    // Загружаем машины из API
-    const response = await fetch('/api/cars');
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+    // Параллельно запрашиваем информацию о текущем пользователе (если есть) и список машин
+    const [meRes, carsRes] = await Promise.allSettled([
+      fetch('/api/me', { credentials: 'include' }),
+      fetch('/api/cars')
+    ]);
+
+    let isAuthenticated = false;
+    if (meRes.status === 'fulfilled' && meRes.value.ok) {
+      // если /api/me вернул 200 — пользователь авторизован
+      isAuthenticated = true;
     }
 
-    const cars = await response.json();
+    if (carsRes.status !== 'fulfilled' || !carsRes.value.ok) {
+      const status = carsRes.status === 'fulfilled' ? carsRes.value.status : 'network error';
+      throw new Error(`HTTP ${status}`);
+    }
+
+    const cars = await carsRes.value.json();
     console.log(`Загружено машин: ${cars.length}`);
 
     // Очищаем контейнер
     carsGrid.innerHTML = '';
 
-    // Рендерим каждую машину
+    // Рендерим каждую машину, передавая флаг авторизации
     cars.forEach(car => {
-      const carCard = createCarCard(car);
+      const carCard = createCarCard(car, isAuthenticated);
       carsGrid.appendChild(carCard);
     });
 
@@ -47,13 +58,12 @@ async function loadCars() {
   }
 }
 
-function createCarCard(car) {
+function createCarCard(car, isAuthenticated = false) {
   const card = document.createElement('div');
   card.className = 'car-card';
 
   // Используем картинку из БД или default
   const imagePath = car.image ? `/static/${car.image}` : 'https://via.placeholder.com/300x200?text=No+Image';
-
   card.innerHTML = `
     <img src="${imagePath}" alt="${car.name}" class="car-img" onerror="this.src='https://via.placeholder.com/300x200?text=${encodeURIComponent(car.name)}'">
     <h3>${car.name}</h3>
@@ -62,9 +72,24 @@ function createCarCard(car) {
       <span>${car.category}</span>
       <span>от ${car.price_per_day} ₽/сутки</span>
     </div>
-    <a href="/booking" class="btn-primary">Забронировать</a>
   `;
 
+  // Создаем кнопку/ссылку для бронирования
+  const btn = document.createElement('a');
+  btn.className = 'btn-primary';
+  btn.textContent = 'Забронировать';
+
+  if (isAuthenticated) {
+    // Для авторизованных — переходим на страницу бронирования с параметром car_id
+    // используем маршрут /booking чтобы редиректы на сервере не обрезали query-string
+    const id = car.id || car.car_id || car.carId;
+    btn.href = `/booking?car_id=${encodeURIComponent(id)}`;
+  } else {
+    // Для неавторизованных — перенаправляем на страницу входа/регистрации
+    btn.href = '/login.html';
+  }
+
+  card.appendChild(btn);
   return card;
 }
 
